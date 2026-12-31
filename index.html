@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<title>Beach Buggy Turbo — 3D Racing</title>
+<style>
+  :root{
+    --accent:#ffb300; --accent2:#ff5722; --cyan:#00e5ff;
+    --panel:rgba(8,12,24,.72); --panel-border:rgba(255,255,255,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+  #game-canvas{position:fixed;inset:0;display:block}
+  .hidden{display:none!important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .hud-panel{background:var(--panel);border:1px solid var(--panel-border);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.45)}
+
+  #speedo{position:absolute;right:18px;bottom:18px;padding:10px 18px 12px;text-align:right;min-width:150px}
+  #speed-val{font-size:52px;font-weight:800;line-height:.95;font-style:italic;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  #speed-val small{font-size:16px;font-weight:600;color:#9fb4d8}
+  #speed-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+  #speed-fill{height:100%;width:0%;border-radius:4px;background:linear-gradient(90deg,#29b6f6,#00e676,#ffb300,#ff5722);transition:width .08s linear}
+  #boost-ind{margin-top:6px;font-size:12px;letter-spacing:2px;color:var(--cyan);opacity:0;transition:opacity .15s}
+  #boost-ind.on{opacity:1}
+
+  #lap-info{position:absolute;left:18px;top:18px;padding:12px 16px}
+  #lap-info .big{font-size:26px;font-weight:800;font-style:italic}
+  #lap-info .row{display:flex;gap:16px;margin-top:4px;font-size:13px;color:#cfe0ff}
+  #lap-info .row b{color:#fff;font-variant-numeric:tabular-nums}
+  #position{position:absolute;left:18px;top:118px;padding:8px 16px;font-size:30px;font-weight:800;font-style:italic}
+  #position small{font-size:14px;color:#9fb4d8;font-weight:600}
+
+  #minimap-wrap{position:absolute;left:18px;bottom:18px;padding:10px}
+  #minimap{display:block}
+
+  #race-msg{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%);text-align:center;font-size:64px;font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:0 4px 30px rgba(0,0,0,.8);opacity:0;transition:opacity .25s}
+  #race-msg.show{opacity:1}
+  #race-msg .sub{display:block;font-size:20px;font-weight:600;color:#cfe0ff;letter-spacing:4px}
+
+  #countdown{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font-size:120px;font-weight:900;font-style:italic;text-shadow:0 6px 40px rgba(0,0,0,.85)}
+  #count-lights{display:flex;gap:14px;justify-content:center;margin-top:10px}
+  .clight{width:26px;height:26px;border-radius:50%;background:#333;border:2px solid rgba(255,255,255,.25)}
+  .clight.red{background:#ff2d2d;box-shadow:0 0 18px #ff2d2d}
+  .clight.green{background:#2dff5a;box-shadow:0 0 18px #2dff5a}
+
+  #wrongway{position:absolute;top:16%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:800;color:#ff5252;text-shadow:0 2px 12px #000;letter-spacing:3px}
+
+  /* ---------- Touch controls ---------- */
+  #touch-controls{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #brake-btn{position:absolute;right:22px;bottom:130px;width:104px;height:104px;border-radius:50%;pointer-events:auto;
+    background:radial-gradient(circle at 35% 30%,#ff6f60,#c62828 70%);border:3px solid rgba(255,255,255,.35);
+    color:#fff;font-size:17px;font-weight:900;letter-spacing:1px;box-shadow:0 10px 26px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  #brake-btn:active{transform:scale(.93);background:radial-gradient(circle at 35% 30%,#ff8a80,#b71c1c 70%)}
+  .steer-btn{position:absolute;bottom:130px;width:84px;height:84px;border-radius:50%;pointer-events:auto;
+    background:rgba(10,16,32,.55);border:2px solid rgba(255,255,255,.3);color:#fff;font-size:34px;
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .steer-btn:active{background:rgba(0,229,255,.35)}
+  #steer-left{left:22px}#steer-right{left:122px}
+  #gyro-btn{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);pointer-events:auto;padding:10px 18px;border-radius:24px;
+    background:var(--panel);border:1px solid var(--panel-border);color:#fff;font-size:14px;font-weight:700}
+  #gyro-btn.on{background:linear-gradient(90deg,#00838f,#00bfa5)}
+  #gyro-ind{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:180px;height:10px;border-radius:5px;background:rgba(255,255,255,.15);pointer-events:none}
+  #gyro-dot{position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:var(--cyan);transform:translate(-50%,-50%);box-shadow:0 0 10px var(--cyan)}
+
+  /* ---------- Menus ---------- */
+  .overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(4,8,20,.35),rgba(2,4,12,.82));backdrop-filter:blur(3px)}
+  .menu-card{width:min(560px,92vw);max-height:92vh;overflow:auto;padding:34px 38px;border-radius:22px;background:linear-gradient(160deg,rgba(14,22,44,.92),rgba(6,10,24,.94));border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 80px rgba(0,0,0,.7);text-align:center}
+  .menu-card h1{font-size:44px;font-weight:900;font-style:italic;letter-spacing:1px;background:linear-gradient(90deg,#ffd54f,#ff7043,#ff4081);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+  .menu-card h2{font-size:15px;letter-spacing:6px;color:#8fb8ff;margin-top:2px;font-weight:700}
+  .menu-card p{color:#c7d6f5;font-size:15px;line-height:1.55;margin:16px 0}
+  .menu-card .feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:14px 0;font-size:13px;color:#aebfe2}
+  .menu-card .feat div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
+  .big-btn{display:inline-block;margin-top:18px;padding:16px 52px;font-size:22px;font-weight:900;font-style:italic;letter-spacing:2px;color:#1a0e00;border:none;border-radius:14px;cursor:pointer;
+    background:linear-gradient(90deg,#ffd54f,#ff9800);box-shadow:0 10px 30px rgba(255,152,0,.45);transition:transform .12s}
+  .big-btn:hover{transform:scale(1.05)}
+  .big-btn:active{transform:scale(.97)}
+  .ghost-btn{display:inline-block;margin-top:12px;margin-left:10px;padding:14px 26px;font-size:15px;font-weight:700;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:12px;cursor:pointer}
+  .controls-table{margin:14px auto 0;text-align:left;font-size:14px;color:#c7d6f5;line-height:1.9}
+  .controls-table b{color:#ffd54f}
+  #results-table{margin:16px auto;width:100%;border-collapse:collapse;font-size:15px}
+  #results-table th,#results-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}
+  #results-table tr.me td{color:#ffd54f;font-weight:800}
+  #pause-hint{position:fixed;top:10px;right:14px;z-index:15;font-size:12px;color:rgba(255,255,255,.55);pointer-events:none}
+
+  @media (max-width:700px){
+    #speed-val{font-size:38px}
+    #minimap-wrap{transform:scale(.75);transform-origin:bottom left}
+    #position{top:104px;font-size:24px}
+    #race-msg{font-size:40px}
+    #countdown{font-size:80px}
+    .menu-card h1{font-size:32px}
+    .menu-card .feat{grid-template-columns:1fr}
+  }
+  /* Keyboard players don't need a layer of touch controls on top of the HUD. */
+  body:not(.touch-device) #touch-controls{display:none!important}
+  /* Keep phone buttons above the minimap instead of covering it. */
+  body.touch-device .steer-btn,body.touch-device #brake-btn{bottom:220px}
+  body.touch-device #gyro-btn{top:160px;right:12px;bottom:auto;left:auto;transform:none;max-width:160px;padding:8px 10px;font-size:11px;line-height:1.25}
+  body.touch-device #gyro-ind{top:216px;right:20px;bottom:auto;left:auto;transform:none;width:140px}
+  body.touch-device #pause-hint{display:none}
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="lap-info" class="hud-panel">
+    <div class="big">LAP <span id="lap-cur">1</span>/<span id="lap-total">3</span></div>
+    <div class="row"><span>TIME <b id="time-cur">0:00.00</b></span><span>BEST <b id="time-best">--:--.--</b></span></div>
+  </div>
+  <div id="position" class="hud-panel"><span id="pos-val">8</span><small id="pos-suffix">th</small></div>
+  <div id="minimap-wrap" class="hud-panel"><canvas id="minimap" width="170" height="170"></canvas></div>
+  <div id="speedo" class="hud-panel">
+    <div id="speed-val">0<small> km/h</small></div>
+    <div id="speed-bar"><div id="speed-fill"></div></div>
+    <div id="boost-ind">BOOST</div>
+  </div>
+  <div id="race-msg"></div>
+  <div id="countdown" class="hidden"><span id="count-num">3</span><div id="count-lights"><div class="clight"></div><div class="clight"></div><div class="clight"></div></div></div>
+  <div id="wrongway" class="hidden">WRONG WAY</div>
+</div>
+
+<!-- Touch / gyro controls -->
+<div id="touch-controls" class="hidden">
+  <button id="steer-left" class="steer-btn">◀</button>
+  <button id="steer-right" class="steer-btn">▶</button>
+  <button id="brake-btn">BRAKE</button>
+  <div id="gyro-ind"><div id="gyro-dot"></div></div>
+  <button id="gyro-btn">ENABLE GYRO STEERING</button>
+</div>
+<div id="pause-hint">ESC / P — pause</div>
+
+<!-- Main menu -->
+<div id="menu" class="overlay">
+  <div class="menu-card">
+    <h1>BEACH BUGGY TURBO</h1>
+    <h2>3D ARCADE RACING</h2>
+    <p>Race your buggy around a sun-soaked island circuit against 7 rivals.
+       The throttle is always on — steer with your <b>phone's gyroscope</b>, feather the <b>BRAKE</b> button, and hit the boost pads!</p>
+    <div class="feat">
+      <div>High-poly PBR buggy with drift physics</div>
+      <div>Real planar-reflection ocean</div>
+      <div>Instanced palms, rocks &amp; beach props</div>
+      <div>Volumetric fog, bloom &amp; ACES filmic grade</div>
+      <div>Gyroscope steering + touch &amp; keyboard</div>
+      <div>Boost pads, laps, positions &amp; minimap</div>
+    </div>
+    <div class="controls-table">
+      <b>Steer</b> — tilt phone (gyro) · ◀ ▶ buttons · ← → / A D<br/>
+      <b>Brake</b> — BRAKE button · ↓ / S / Space (also drifts!)<br/>
+      <b>Pause</b> — ESC / P
+    </div>
+    <button id="start-btn" class="big-btn">START RACE</button>
+    <button id="quality-btn" class="ghost-btn">Quality: High</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="overlay hidden">
+  <div class="menu-card">
+    <h1 style="font-size:34px">PAUSED</h1>
+    <p>Take a breath. The beach isn't going anywhere.</p>
+    <button id="resume-btn" class="big-btn">RESUME</button>
+    <button id="restart-btn" class="ghost-btn">RESTART RACE</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="results" class="overlay hidden">
+  <div class="menu-card">
+    <h1 id="results-title" style="font-size:36px">YOU WIN!</h1>
+    <p id="results-sub"></p>
+    <table id="results-table"><thead><tr><th>Pos</th><th>Racer</th><th>Best Lap</th><th>Total</th></tr></thead><tbody></tbody></table>
+    <button id="again-btn" class="big-btn">RACE AGAIN</button>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

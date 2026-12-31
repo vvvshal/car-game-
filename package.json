@@ -1,0 +1,18 @@
+{
+  "name": "beach-buggy-turbo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A full 3D arcade beach buggy racing game with gyroscope steering, procedural PBR world, planar reflections and cinematic post-processing.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

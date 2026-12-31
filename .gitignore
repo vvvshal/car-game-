@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+menu-preview.png
+race-preview.png
+race-preview-2.png
+final-smoke.png
